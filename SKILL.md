@@ -21,13 +21,13 @@ description: Покроково налаштовує LinkedIn-аутріч пі�
    > Автоматизація дій у LinkedIn суперечить його правилам користування. LinkedIn може обмежити або заблокувати акаунт. Ми працюємо обережно: невеликий денний обсяг, паузи між діями, зупинка при першому попередженні. Але ризик лишається, і відповідальність за акаунт — ваша. Продовжуємо?
 2. **Перевір, що є все потрібне:**
    - **Claude Code Desktop.** Нічні задачі працюють тільки в ньому, коли комп'ютер увімкнений і застосунок відкритий.
-   - **Claude in Chrome**, розширення в Chrome людини. Через нього ти працюєш з LinkedIn. Перевір: `tabs_context_mcp`.
+   - **Claude in Chrome**, розширення в Chrome людини. Через нього ти працюєш з LinkedIn.
    - **Акаунт claude.ai**: там живе таблиця ICP Pipeline (інструменти `claude-artifacts`).
    - **Задачі за розкладом** (інструменти `scheduled-tasks`).
 
-   Якщо чогось бракує, скажи, що встановити, і зупинись.
-3. **Попроси залогінитись у LinkedIn** у Chrome. Спитай, чи є Sales Navigator. Пароль людина вводить сама, ти його ніколи не вводиш.
-4. **Домовтесь про робочу папку** (наприклад, `~/Outreach/<назва-продукту>/`). Усі файли кампанії лежать там: `strategy/` і `tools/`.
+   Як перевірити: одним викликом ToolSearch завантаж `mcp__claude-in-chrome__tabs_context_mcp`, `mcp__scheduled-tasks__list_scheduled_tasks`, `mcp__claude-artifacts__list_artifacts`, `mcp__claude-artifacts__publish_files`, `mcp__claude-artifacts__declare_capabilities` і виклич перші три. Інструмент не знайшовся або дав помилку — цього немає. Скажи, що встановити, і зупинись.
+3. **Попроси залогінитись у LinkedIn** у Chrome. Спитай, чи є Sales Navigator або Premium. Пароль людина вводить сама, ти його ніколи не вводиш.
+4. **Домовтесь про робочу папку** (наприклад, `~/Outreach/<назва-продукту>/`) і створи в ній дві підпапки: `strategy/` (рішення: ICP, виключення) і `tools/` (робочі файли, які читають задачі: правила, тексти, черга, логи).
 
 ## Етапи
 
@@ -38,11 +38,12 @@ description: Покроково налаштовує LinkedIn-аутріч пі�
 | 1 | Розмова про продукт і ICP | `references/01-intake.md` | `strategy/kickoff.md` ✋ |
 | 2 | ICP і один приклад компанії | `references/02-icp.md` | `strategy/icp.md`, `strategy/icp-example.md` ✋ |
 | 3 | Таблиця ICP Pipeline | `references/03-pipeline-table.md` | приватний артефакт на claude.ai ✋ |
-| 4 | Збір компаній і людей, порціями по ~40 компаній | `references/04-lead-research.md` | дані в таблиці, `tools/pipeline-log.md` (кластер кожної порції обирає людина) |
+| 4 | Збір компаній і людей, порціями по ~40 компаній | `references/04-lead-research.md` | дані в таблиці, `tools/pipeline-log.md`. До запуску — щонайменше 200 людей (≈2 тижні при 20 на день), зазвичай 3–4 порції. Після кожної порції спитай: ще порція (і який кластер) чи переходимо до правил? |
 | 5 | Правила аутрічу | `references/05-outreach-rules.md` | `tools/outreach-loop.md` ✋ |
 | 6 | Тексти | `references/06-texts.md` | `tools/outreach-texts.md` ✋ |
-| 7 | Черга першої хвилі | `references/05-outreach-rules.md`, розділ «Черга» | `tools/outreach-queue.md` |
+| 7 | Черга першої хвилі | `references/05-outreach-rules.md`, розділ «Черга» | `tools/outreach-queue.md` ✋ |
 | 8 | Дві задачі за розкладом | `references/07-scheduled-tasks.md` | щоденна і пʼятнична задачі |
+| 8а | Прибрати Sent | `references/05-outreach-rules.md`, «Пʼятнична задача», п.1 | разом з людиною відкликати висячі запрошення, старші за 3 тижні (до 100), людей з таблиці — у `reconnect`. Запис у `tools/outreach-log.md` ✋ |
 | 9 | Перший запуск при людині | `references/07-scheduled-tasks.md`, розділ «Перший запуск» | 20 запрошень, людина бачить результат ✋ |
 | 10 | Далі | `references/08-lessons.md` | пʼятничні звіти, правки |
 

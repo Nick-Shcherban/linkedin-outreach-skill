@@ -1,4 +1,10 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ICP Pipeline</title>
+<meta name="claude:search" content="Таблиця компаній і людей для LinkedIn-аутрічу: статуси, кроки ланцюжка, дати наступного кроку.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one working sheet per direction (tabs like spreadsheet sheets). Tabs, summary strip, toolbar, then a table grouped by company that scrolls sideways inside its own frame. White background and Arial. */
@@ -20,9 +26,9 @@
 :root{
   color-scheme:light;
   --bg:#ffffff; --surface:#ffffff;
-  --r-acq-bg:#e1eee8; --r-acq-fg:#1a634e;
-  --r-dig-bg:#e2ebf9; --r-dig-fg:#22508f;
-  --r-board-bg:#f9eed3; --r-board-fg:#77520f;
+  --r-user-bg:#e1eee8; --r-user-fg:#1a634e;
+  --r-champion-bg:#e2ebf9; --r-champion-fg:#22508f;
+  --r-budget-bg:#f9eed3; --r-budget-fg:#77520f;
 }
 [hidden]{display:none !important}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.45}
@@ -94,24 +100,26 @@ select.status:disabled{cursor:default}
 .s-pilot{background:var(--s-pilot-bg);color:var(--s-pilot-fg)}
 .s-declined{background:var(--s-declined-bg);color:var(--s-declined-fg)}
 .role{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:500;white-space:nowrap}
-.r-user{background:var(--r-acq-bg);color:var(--r-acq-fg)}
-.r-champion{background:var(--r-dig-bg);color:var(--r-dig-fg)}
-.r-budget{background:var(--r-board-bg);color:var(--r-board-fg)}
+.r-user{background:var(--r-user-bg);color:var(--r-user-fg)}
+.r-champion{background:var(--r-champion-bg);color:var(--r-champion-fg)}
+.r-budget{background:var(--r-budget-bg);color:var(--r-budget-fg)}
 .frame{box-shadow:0 1px 2px rgba(23,33,29,.06)}
-.acq-n{font-weight:600;font-variant-numeric:tabular-nums}
-.acq-n.zero{color:var(--danger)}
-.acq-note{color:var(--muted);font-size:12.5px;min-width:260px;max-width:380px;margin-top:2px}
+.filter-n{font-weight:600;font-variant-numeric:tabular-nums}
+.filter-n.zero{color:var(--danger)}
+.filter-note{color:var(--muted);font-size:12.5px;min-width:260px;max-width:380px;margin-top:2px}
 .empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;padding:32px 20px;text-align:center;color:var(--muted)}
 .empty strong{display:block;color:var(--fg);font-family:var(--font-head);font-size:17px;margin-bottom:6px}
 .foot{color:var(--muted);font-size:12.5px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom, 0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;max-width:calc(100vw - 32px)}
 @media (prefers-reduced-motion: no-preference){.toast{transition:opacity .2s}}
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <header>
     <div>
-      <h1>ICP pipeline</h1>
+      <h1 id="page-title">ICP Pipeline</h1>
       <p class="lede" id="lede"></p>
     </div>
     <div class="actions">
@@ -143,8 +151,8 @@ select.status:disabled{cursor:default}
           <div class="field"><label for="f-country">Країна</label><input type="text" id="f-country"></div>
           <div class="field"><label for="f-cluster">Кластер</label><select class="f" id="f-cluster"></select></div>
           <div class="field"><label for="f-seg">Сегмент</label><input type="text" id="f-seg"></div>
-          <div class="field"><label for="f-acq" id="f-acq-label">Людей у команді</label><input type="number" id="f-acq" min="0" step="1" value="1"></div>
-          <div class="field" style="grid-column:1/-1"><label for="f-acq-note" id="f-acq-note-label">Хто в команді і де це видно</label><input type="text" id="f-acq-note" placeholder="Імена, тайтли, джерело (LinkedIn, звіт), дата перевірки"></div>
+          <div class="field"><label for="f-filter" id="f-filter-label">Людей у команді</label><input type="number" id="f-filter" min="0" step="1" value="1"></div>
+          <div class="field" style="grid-column:1/-1"><label for="f-filter-note" id="f-filter-note-label">Хто в команді і де це видно</label><input type="text" id="f-filter-note" placeholder="Імена, тайтли, джерело (LinkedIn, звіт), дата перевірки"></div>
         </div>
       </fieldset>
       <div class="actions" style="margin-top:12px">
@@ -174,7 +182,7 @@ select.status:disabled{cursor:default}
       <thead>
         <tr>
           <th>Компанія</th><th>Сайт</th><th>Ім'я та прізвище</th><th>Тайтл</th><th>Роль</th><th>LinkedIn</th>
-          <th>Днів від контакту</th><th>Країна / кластер</th><th>Статус</th><th>Крок</th><th>Наступний крок</th><th id="th-acq">Команда</th>
+          <th>Днів від контакту</th><th>Країна / кластер</th><th>Статус</th><th>Крок</th><th>Наступний крок</th><th id="th-filter">Команда</th>
         </tr>
       </thead>
       <tbody id="rows"></tbody>
@@ -195,7 +203,7 @@ select.status:disabled{cursor:default}
       roles: [["user","Користувач"],["champion","Champion"],["budget","Бюджет"]],
       clusters: ["Кластер 1","Кластер 2"],
       step3: "3 · відео", locale: "uk", countryPh: "PL", segPh: "Tier 1: …",
-      acqHead: "Команда (фільтр)", acqCount: "Людей у ключовій ролі", acqNote: "Хто це і де це видно",
+      filterHead: "Команда (фільтр)", filterCount: "Людей у ключовій ролі", filterNote: "Хто це і де це видно",
       empty: "Claude додає компанії, які пройшли фільтр ICP, порціями по ~40. Або додайте людину вручну кнопкою «Додати людину».",
       csv: "icp-pipeline" }
   ];
@@ -319,9 +327,9 @@ select.status:disabled{cursor:default}
       h += '<td>' + (nd ? '<span class="next' + (dd !== null && dd >= 0 ? " due" : "") + '">' + esc(nd) + '</span>' : '<span class="muted">—</span>') + '</td>';
     } else h += '<td></td><td></td><td></td>';
     if (first){
-      const n = Number(c.acq_team_count) || 0;
-      h += '<td>' + (st.v.noCount ? "" : '<span class="acq-n' + (n ? "" : " zero") + '">' + (n ? n + " " + people(n) : "не знайшли") + '</span>') +
-           (c.acq_team_note ? '<div class="acq-note">' + esc(c.acq_team_note) + '</div>' : (st.v.noCount ? '<span class="muted">—</span>' : "")) + '</td>';
+      const n = Number(c.filter_count) || 0;
+      h += '<td>' + (st.v.noCount ? "" : '<span class="filter-n' + (n ? "" : " zero") + '">' + (n ? n + " " + people(n) : "не знайшли") + '</span>') +
+           (c.filter_note ? '<div class="filter-note">' + esc(c.filter_note) + '</div>' : (st.v.noCount ? '<span class="muted">—</span>' : "")) + '</td>';
     } else h += '<td></td>';
     return h + '</tr>';
   }
@@ -352,15 +360,15 @@ select.status:disabled{cursor:default}
   function applyVertical(){
     const st = cur(), v = st.v;
     $("#lede").textContent = v.lede;
-    $("#th-acq").textContent = v.acqHead;
+    $("#th-filter").textContent = v.filterHead;
     $("#empty-text").textContent = v.empty;
     $("#f-role").innerHTML = opts(v.roles);
     $("#role").innerHTML = opts(v.roles, "Усі ролі");
     $("#f-cluster").innerHTML = v.clusters.map(c => '<option>' + esc(c) + '</option>').join("");
     $("#f-country").placeholder = v.countryPh;
     $("#f-seg").placeholder = v.segPh;
-    $("#f-acq-label").textContent = v.acqCount;
-    $("#f-acq-note-label").textContent = v.acqNote;
+    $("#f-filter-label").textContent = v.filterCount;
+    $("#f-filter-note-label").textContent = v.filterNote;
     $("#add-form").reset(); $("#new-co").hidden = true; $("#add-panel").hidden = true;
     $("#q").value = st.filter.q; $("#role").value = st.filter.role; $("#status").value = st.filter.status; $("#sort").value = st.filter.sort;
     renderClusters(st);
@@ -444,14 +452,16 @@ select.status:disabled{cursor:default}
         while (st.companies.has(id)) id = base + "-" + (i++);
         await db.collection(v.cCol).doc(id).set({
           name: coName, website: $("#f-site").value.trim(), country: $("#f-country").value.trim().toUpperCase(),
-          cluster: $("#f-cluster").value, segment: $("#f-seg").value.trim(), acq_team_count: Math.max(0, parseInt($("#f-acq").value, 10) || 0),
-          acq_team_note: $("#f-acq-note").value.trim(), checked_at: todayStr()
+          cluster: $("#f-cluster").value, segment: $("#f-seg").value.trim(), filter_count: Math.max(0, parseInt($("#f-filter").value, 10) || 0),
+          filter_note: $("#f-filter-note").value.trim(), checked_at: todayStr()
         });
         coId = id;
       }
-      await db.collection(v.pCol).doc().set({
+      let pBase = coId + "__" + slug(name), pId = pBase, j = 2;
+      while (st.contacts.some(x => x.id === pId)) pId = pBase + "-" + (j++);
+      await db.collection(v.pCol).doc(pId).set({
         company_id: coId, name, title: $("#f-title").value.trim(), linkedin: $("#f-li").value.trim(), role: $("#f-role").value,
-        status: "new", last_contact: null, added_at: todayStr()
+        status: "new", last_contact: null, added_at: todayStr(), step: null, next_step_date: null, batch: "вручну"
       });
       $("#add-form").reset(); $("#new-co").hidden = true; $("#add-panel").hidden = true;
       toast("Додано: " + name);
@@ -463,12 +473,12 @@ select.status:disabled{cursor:default}
   $("#export").addEventListener("click", async () => {
     if (!downloads) return;
     const st = cur(), v = st.v;
-    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Статус","Крок","Наступний крок", v.acqCount, v.acqNote];
+    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Статус","Крок","Наступний крок", v.filterCount, v.filterNote];
     const lines = [head];
     for (const { p, c } of rowsData(st)){
       const d = p ? daysSince(p.last_contact) : null;
       lines.push([c.name, c.segment || "", c.website, p ? p.name : "", p ? p.title : "", p ? (st.rLabel[p.role] || "") : "", p ? p.linkedin : "", p ? (p.last_contact || "") : "",
-                  d === null ? "" : d, c.country, c.cluster, p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", c.acq_team_count ?? "", c.acq_team_note || ""]);
+                  d === null ? "" : d, c.country, c.cluster, p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", c.filter_count ?? "", c.filter_note || ""]);
     }
     const csv = "﻿" + lines.map(r => r.map(csvCell).join(",")).join("\r\n");
     try { await downloads.save({ filename: v.csv + "-" + todayStr() + ".csv", data: csv }); toast("Файл збережено"); }
@@ -513,3 +523,5 @@ select.status:disabled{cursor:default}
   boot();
 })();
 </script>
+</body>
+</html>
