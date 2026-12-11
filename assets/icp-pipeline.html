@@ -1,0 +1,515 @@
+<title>ICP Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one working sheet per direction (tabs like spreadsheet sheets). Tabs, summary strip, toolbar, then a table grouped by company that scrolls sideways inside its own frame. White background and Arial. */
+:root{
+  --bg:#f3f5f3; --surface:#ffffff; --fg:#17211d; --muted:#5d6a64; --line:#dfe5e1; --line-strong:#c4cec8;
+  --accent:#1d6b57; --accent-fg:#ffffff; --accent-soft:#e1eee8;
+  --warn:#94570f; --danger:#9a3027;
+  --s-new-bg:#eaeeef; --s-new-fg:#45525a;
+  --s-reconnect-bg:#f9e4ef; --s-reconnect-fg:#8b2a63;
+  --s-contacted-bg:#e2ebf9; --s-contacted-fg:#22508f;
+  --s-replied-bg:#dcf0e8; --s-replied-fg:#1a634e;
+  --s-call-bg:#ebe4f7; --s-call-fg:#5a3a96;
+  --s-pilot-bg:#f9eed3; --s-pilot-fg:#77520f;
+  --s-declined-bg:#f7e2df; --s-declined-fg:#963026;
+  --font-body:Arial,"Helvetica Neue",Helvetica,sans-serif;
+  --font-head:Arial,"Helvetica Neue",Helvetica,sans-serif;
+}
+/* Single light theme on purpose: the sheet always opens on white. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --surface:#ffffff;
+  --r-acq-bg:#e1eee8; --r-acq-fg:#1a634e;
+  --r-dig-bg:#e2ebf9; --r-dig-fg:#22508f;
+  --r-board-bg:#f9eed3; --r-board-fg:#77520f;
+}
+[hidden]{display:none !important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.45}
+input,select,button,textarea{font-family:var(--font-body)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:none;margin:0 auto;padding-block:24px 56px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--font-head);font-weight:600;font-size:26px;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lede{margin:4px 0 0;color:var(--muted);max-width:75ch}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line-strong);overflow-x:auto}
+.tab{font:inherit;font-size:15px;font-weight:600;padding:9px 18px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);cursor:pointer;margin-bottom:-1px;white-space:nowrap}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--fg);border-color:var(--line-strong);box-shadow:inset 0 3px 0 var(--accent)}
+.tab .n{font-weight:400;color:var(--muted);margin-left:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.summary{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stat{display:flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stat b{font-family:var(--font-head);font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{border-color:currentColor}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .grow{flex:1 1 240px;min-width:0}
+input[type=search],input[type=text],input[type=url],input[type=number],select.f{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:7px 10px;min-width:0}
+input[type=search]{width:100%}
+.btn{font:inherit;font-weight:500;border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:disabled{opacity:.5;cursor:default}
+.note{padding:10px 14px;border-radius:8px;background:var(--accent-soft);color:var(--fg)}
+.note.warn{color:var(--warn)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-family:var(--font-head);font-size:16px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.02em}
+fieldset{border:1px dashed var(--line-strong);border-radius:8px;padding:12px;margin:0}
+legend{font-size:12px;color:var(--muted);padding:0 6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.frame{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:1580px}
+.step{display:inline-block;white-space:nowrap;font-size:13px}
+.next{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.next.due{color:#b45309;font-weight:600}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line-strong);white-space:nowrap;font-weight:600;background:var(--surface)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.first td{border-top:1px solid var(--line-strong)}
+tbody tr:first-child td{border-top:0}
+.co-name{font-weight:600}
+.seg{display:block;color:var(--muted);font-size:12px;font-weight:400;margin-top:2px;max-width:220px}
+.muted{color:var(--muted)}
+.title{max-width:260px}
+.contact{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.days{min-width:72px;font-variant-numeric:tabular-nums;font-weight:500}
+.days.none{color:var(--muted);font-weight:400;font-style:italic}
+.days.stale{color:var(--warn)}
+input.date{font:inherit;font-size:12.5px;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.mini{font:inherit;font-size:12px;border:1px solid var(--line-strong);background:transparent;color:var(--fg);border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap}
+.mini:disabled{opacity:.45;cursor:default}
+.status-wrap{position:relative;display:inline-block}
+select.status{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;padding:4px 24px 4px 11px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.status-wrap::after{content:"▾";position:absolute;right:9px;top:50%;transform:translateY(-52%);font-size:10px;pointer-events:none;color:inherit;opacity:.7}
+select.status:disabled{cursor:default}
+.s-new{background:var(--s-new-bg);color:var(--s-new-fg)}
+.s-reconnect{background:var(--s-reconnect-bg);color:var(--s-reconnect-fg)}
+.s-contacted{background:var(--s-contacted-bg);color:var(--s-contacted-fg)}
+.s-replied{background:var(--s-replied-bg);color:var(--s-replied-fg)}
+.s-call{background:var(--s-call-bg);color:var(--s-call-fg)}
+.s-pilot{background:var(--s-pilot-bg);color:var(--s-pilot-fg)}
+.s-declined{background:var(--s-declined-bg);color:var(--s-declined-fg)}
+.role{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.r-user{background:var(--r-acq-bg);color:var(--r-acq-fg)}
+.r-champion{background:var(--r-dig-bg);color:var(--r-dig-fg)}
+.r-budget{background:var(--r-board-bg);color:var(--r-board-fg)}
+.frame{box-shadow:0 1px 2px rgba(23,33,29,.06)}
+.acq-n{font-weight:600;font-variant-numeric:tabular-nums}
+.acq-n.zero{color:var(--danger)}
+.acq-note{color:var(--muted);font-size:12.5px;min-width:260px;max-width:380px;margin-top:2px}
+.empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;padding:32px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--fg);font-family:var(--font-head);font-size:17px;margin-bottom:6px}
+.foot{color:var(--muted);font-size:12.5px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom, 0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;max-width:calc(100vw - 32px)}
+@media (prefers-reduced-motion: no-preference){.toast{transition:opacity .2s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>ICP pipeline</h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="export" type="button" hidden>Експорт CSV</button>
+      <button class="btn primary" id="add-toggle" type="button">Додати людину</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Напрямок" id="tabs"></div>
+
+  <div class="summary" id="summary" aria-label="Підсумок"></div>
+  <div class="note" id="note" hidden></div>
+
+
+  <section class="panel" id="add-panel" hidden aria-labelledby="add-title">
+    <h2 id="add-title">Додати людину</h2>
+    <form id="add-form" autocomplete="off">
+      <div class="grid">
+        <div class="field"><label for="f-co">Компанія</label><input type="text" id="f-co" list="co-list" required><datalist id="co-list"></datalist></div>
+        <div class="field"><label for="f-name">Ім'я та прізвище</label><input type="text" id="f-name" required></div>
+        <div class="field"><label for="f-title">Тайтл</label><input type="text" id="f-title"></div>
+        <div class="field"><label for="f-li">Профіль LinkedIn</label><input type="url" id="f-li" placeholder="https://www.linkedin.com/in/…"></div>
+        <div class="field"><label for="f-role">Роль</label><select class="f" id="f-role"></select></div>
+      </div>
+      <fieldset id="new-co" hidden style="margin-top:12px">
+        <legend>Нова компанія</legend>
+        <div class="grid">
+          <div class="field"><label for="f-site">Сайт</label><input type="url" id="f-site" placeholder="https://…"></div>
+          <div class="field"><label for="f-country">Країна</label><input type="text" id="f-country"></div>
+          <div class="field"><label for="f-cluster">Кластер</label><select class="f" id="f-cluster"></select></div>
+          <div class="field"><label for="f-seg">Сегмент</label><input type="text" id="f-seg"></div>
+          <div class="field"><label for="f-acq" id="f-acq-label">Людей у команді</label><input type="number" id="f-acq" min="0" step="1" value="1"></div>
+          <div class="field" style="grid-column:1/-1"><label for="f-acq-note" id="f-acq-note-label">Хто в команді і де це видно</label><input type="text" id="f-acq-note" placeholder="Імена, тайтли, джерело (LinkedIn, звіт), дата перевірки"></div>
+        </div>
+      </fieldset>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn primary" type="submit" id="f-submit">Зберегти</button>
+        <button class="btn" type="button" id="f-cancel">Скасувати</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="toolbar">
+    <div class="grow"><input type="search" id="q" placeholder="Пошук: компанія, людина, тайтл" aria-label="Пошук"></div>
+    <select class="f" id="cluster" aria-label="Кластер"><option value="">Усі кластери</option></select>
+    <select class="f" id="role" aria-label="Роль"><option value="">Усі ролі</option></select>
+    <select class="f" id="status" aria-label="Статус"><option value="">Усі статуси</option></select>
+    <select class="f" id="sort" aria-label="Сортування">
+      <option value="company">По компаніях</option>
+      <option value="stale">Спершу кому давно не писали</option>
+    </select>
+  </div>
+
+  <div class="empty" id="empty" hidden><strong>Список ще порожній</strong><span id="empty-text"></span></div>
+  <div class="empty" id="nomatch" hidden><strong>Нічого не знайшлось</strong>Змініть пошук або фільтри.</div>
+  <div class="empty" id="loading">Завантажую список…</div>
+
+  <div class="frame" id="frame" hidden>
+    <table>
+      <thead>
+        <tr>
+          <th>Компанія</th><th>Сайт</th><th>Ім'я та прізвище</th><th>Тайтл</th><th>Роль</th><th>LinkedIn</th>
+          <th>Днів від контакту</th><th>Країна / кластер</th><th>Статус</th><th>Крок</th><th>Наступний крок</th><th id="th-acq">Команда</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="foot" id="foot"></p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+  /* Each direction is one sheet with its own pair of db collections. Scheduled tasks of a direction touch only its own collections. */
+  const VERTICALS = [
+    /* Один запис = одна вкладка. Claude заповнює ці поля на етапі «Таблиця» під ICP користувача.
+       Новий напрямок = ще один запис з власними колекціями <префікс>_companies / <префікс>_contacts. */
+    { key: "main", tab: "Основний ICP", cCol: "companies", pCol: "contacts",
+      lede: "Компанії, що пройшли фільтр ICP, і люди трьох ролей, до яких пишемо.",
+      roles: [["user","Користувач"],["champion","Champion"],["budget","Бюджет"]],
+      clusters: ["Кластер 1","Кластер 2"],
+      step3: "3 · відео", locale: "uk", countryPh: "PL", segPh: "Tier 1: …",
+      acqHead: "Команда (фільтр)", acqCount: "Людей у ключовій ролі", acqNote: "Хто це і де це видно",
+      empty: "Claude додає компанії, які пройшли фільтр ICP, порціями по ~40. Або додайте людину вручну кнопкою «Додати людину».",
+      csv: "icp-pipeline" }
+  ];
+  const STATUSES = [["new","Новий"],["reconnect","Reconnect"],["contacted","Написали"],["replied","Відповів"],["call","Колл"],["pilot","Пілот"],["declined","Відмова"]];
+  const S_LABEL = Object.fromEntries(STATUSES);
+  const R_ORDER = { user: 0, champion: 1, budget: 2 };
+
+  const S = {};
+  for (const v of VERTICALS){
+    S[v.key] = { v, companies: new Map(), contacts: [], loadedC: false, loadedP: false, freshC: false, freshP: false,
+                 filter: { q: "", cluster: "", status: "", role: "", sort: "company" },
+                 coll: new Intl.Collator(v.locale), rLabel: Object.fromEntries(v.roles),
+                 steps: { "1": "1 · запрошення", "2": "2 · перше повідомлення", "3": v.step3, "4": "4 · прощальне" } };
+  }
+  let active = VERTICALS[0].key;
+  try { const h = (location.hash || "").replace(/^#/, ""); if (h in S) active = h; } catch (_) {}
+  const cur = () => S[active];
+  let db = null, downloads = null, canWrite = true, rq = 0;
+  /* Snapshots can arrive many times a second (nightly tasks, bulk writes): draw at most every 250 ms. */
+  function scheduleRender(){ if (rq) return; rq = setTimeout(() => { rq = 0; render(); }, 250); }
+  const $ = (s) => document.querySelector(s);
+
+  function esc(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function safeUrl(u){ u = String(u || "").trim(); return /^https:\/\//i.test(u) ? u : null; }
+  function todayStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+  function daysSince(s){
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    const [y,m,d] = s.split("-").map(Number); const t = new Date();
+    return Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(y, m-1, d)) / 86400000);
+  }
+  function stepText(st, v){ if (v === null || v === undefined || v === "") return ""; const k = String(v); return st.steps[k] || k; }
+  function dateText(s){ if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return ""; const [y,m,d] = s.split("-"); return d + "." + m + "." + y; }
+  function host(u){ try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } }
+  function slug(s){ return String(s).toLowerCase().replace(/ł/g,"l").replace(/ß/g,"ss").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80) || "company"; }
+  function people(n){ const a = Math.abs(n) % 100, b = a % 10; if (a > 10 && a < 20) return "людей"; if (b === 1) return "людина"; if (b >= 2 && b <= 4) return "людини"; return "людей"; }
+  function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 3200); }
+  function setNote(msg, warn){ const n = $("#note"); if (!msg){ n.hidden = true; return; } n.textContent = msg; n.className = "note" + (warn ? " warn" : ""); n.hidden = false; }
+  function countryCluster(c){ const a = c.country || "", b = c.cluster || ""; return a && b && a !== b ? a + " · " + b : (a || b || "—"); }
+  function opts(list, first){ return (first ? '<option value="">' + esc(first) + '</option>' : "") + list.map(([k, l]) => '<option value="' + esc(k) + '">' + esc(l) + '</option>').join(""); }
+
+  function rowsData(st){
+    const f = st.filter, q = f.q.trim().toLowerCase(), coll = st.coll;
+    const list = st.contacts.map(p => ({ p, c: st.companies.get(p.company_id) || { id: p.company_id, name: "(компанію не знайдено)" } }));
+    const used = new Set(st.contacts.map(p => p.company_id));
+    for (const c of st.companies.values()) if (!used.has(c.id)) list.push({ p: null, c });
+    const out = list.filter(({p, c}) => {
+      if (f.cluster && (c.cluster || "") !== f.cluster) return false;
+      if (f.status && (!p || (p.status || "new") !== f.status)) return false;
+      if (f.role && (!p || (p.role || "") !== f.role)) return false;
+      if (q){ const hay = [c.name, c.website, c.segment, p && p.name, p && p.title].join(" ").toLowerCase(); if (!hay.includes(q)) return false; }
+      return true;
+    });
+    const rk = r => (r.p && r.p.role in R_ORDER) ? R_ORDER[r.p.role] : 3;
+    const byName = (a, b) => coll.compare(a.c.name || "", b.c.name || "") || (rk(a) - rk(b)) || coll.compare((a.p && a.p.name) || "", (b.p && b.p.name) || "");
+    if (f.sort === "stale"){
+      const val = r => { const d = r.p ? daysSince(r.p.last_contact) : null; return d === null ? Infinity : d; };
+      out.sort((a, b) => (val(b) - val(a)) || byName(a, b));
+    } else out.sort(byName);
+    return out;
+  }
+
+  function renderTabs(){
+    $("#tabs").innerHTML = VERTICALS.map(v => {
+      const st = S[v.key], sel = v.key === active;
+      const n = st.loadedC ? '<span class="n">' + st.companies.size + '</span>' : "";
+      return '<button type="button" class="tab" role="tab" id="tab-' + v.key + '" data-tab="' + v.key + '" aria-selected="' + sel + '" tabindex="' + (sel ? 0 : -1) + '">' + esc(v.tab) + n + '</button>';
+    }).join("");
+  }
+
+  function renderSummary(st){
+    const total = st.contacts.length;
+    const counts = Object.fromEntries(STATUSES.map(([k]) => [k, 0]));
+    let never = 0;
+    for (const p of st.contacts){ counts[p.status in counts ? p.status : "new"]++; if (!p.last_contact) never++; }
+    let html = '<div class="stat"><b>' + st.companies.size + '</b><span>компаній</span></div>' +
+               '<div class="stat"><b>' + total + '</b><span>людей</span></div>' +
+               '<div class="stat"><b>' + never + '</b><span>ще не писали</span></div>';
+    for (const [k, label] of STATUSES){
+      html += '<button type="button" class="chip s-' + k + '" data-chip="' + k + '" aria-pressed="' + (st.filter.status === k) + '">' + esc(label) + ' · ' + counts[k] + '</button>';
+    }
+    $("#summary").innerHTML = html;
+  }
+
+  function renderClusters(st){
+    const sel = $("#cluster"), curC = st.filter.cluster;
+    const set = [...new Set([...st.companies.values()].map(c => c.cluster).filter(Boolean))].sort(st.coll.compare);
+    sel.innerHTML = '<option value="">Усі кластери</option>' + set.map(c => '<option value="' + esc(c) + '"' + (c === curC ? " selected" : "") + '>' + esc(c) + '</option>').join("");
+    $("#co-list").innerHTML = [...st.companies.values()].map(c => '<option value="' + esc(c.name) + '"></option>').join("");
+  }
+
+  function rowHtml(st, p, c, first){
+    const dis = canWrite ? "" : " disabled";
+    const site = safeUrl(c.website);
+    let h = '<tr class="' + (first ? "first" : "") + '">';
+    if (first){
+      h += '<td><span class="co-name">' + esc(c.name) + '</span>' + (c.segment ? '<span class="seg">' + esc(c.segment) + '</span>' : '') + '</td>';
+      h += '<td>' + (site ? '<a href="' + esc(site) + '" target="_blank" rel="noopener">' + esc(host(site)) + '</a>' : '<span class="muted">—</span>') + '</td>';
+    } else h += '<td></td><td></td>';
+    if (p){
+      const li = safeUrl(p.linkedin);
+      const d = daysSince(p.last_contact);
+      const label = d === null ? "не писали" : d === 0 ? "сьогодні" : d < 0 ? "у майбутньому" : d + " дн.";
+      const cls = d === null ? "none" : d > 14 ? "stale" : "fresh";
+      h += '<td>' + esc(p.name) + '</td>';
+      h += '<td class="title">' + (p.title ? esc(p.title) : '<span class="muted">—</span>') + '</td>';
+      h += '<td>' + (p.role in st.rLabel ? '<span class="role r-' + p.role + '">' + esc(st.rLabel[p.role]) + '</span>' : '<span class="muted">—</span>') + '</td>';
+      h += '<td>' + (li ? '<a href="' + esc(li) + '" target="_blank" rel="noopener">Профіль ↗</a>' : '<span class="muted">—</span>') + '</td>';
+      h += '<td><div class="contact"><span class="days ' + cls + '">' + label + '</span>' +
+           '<input type="date" class="date" id="d-' + esc(p.id) + '" data-id="' + esc(p.id) + '" value="' + esc(p.last_contact || "") + '" aria-label="Дата останнього контакту: ' + esc(p.name) + '"' + dis + '>' +
+           '<button type="button" class="mini" data-today="' + esc(p.id) + '"' + dis + '>Сьогодні</button></div></td>';
+    } else {
+      h += '<td colspan="5"><span class="muted">Людей ще не додали</span></td>';
+    }
+    if (first) h += '<td>' + esc(countryCluster(c)) + '</td>'; else h += '<td></td>';
+    if (p){
+      const s = p.status in S_LABEL ? p.status : "new";
+      h += '<td><span class="status-wrap s-' + s + '" style="border-radius:999px"><select class="status s-' + s + '" id="s-' + esc(p.id) + '" data-id="' + esc(p.id) + '" aria-label="Статус: ' + esc(p.name) + '"' + dis + '>' +
+           STATUSES.map(([k, l]) => '<option value="' + k + '"' + (k === s ? " selected" : "") + '>' + esc(l) + '</option>').join("") + '</select></span></td>';
+      const stp = stepText(st, p.step), nd = dateText(p.next_step_date), dd = daysSince(p.next_step_date);
+      h += '<td>' + (stp ? '<span class="step">' + esc(stp) + '</span>' : '<span class="muted">—</span>') + '</td>';
+      h += '<td>' + (nd ? '<span class="next' + (dd !== null && dd >= 0 ? " due" : "") + '">' + esc(nd) + '</span>' : '<span class="muted">—</span>') + '</td>';
+    } else h += '<td></td><td></td><td></td>';
+    if (first){
+      const n = Number(c.acq_team_count) || 0;
+      h += '<td>' + (st.v.noCount ? "" : '<span class="acq-n' + (n ? "" : " zero") + '">' + (n ? n + " " + people(n) : "не знайшли") + '</span>') +
+           (c.acq_team_note ? '<div class="acq-note">' + esc(c.acq_team_note) + '</div>' : (st.v.noCount ? '<span class="muted">—</span>' : "")) + '</td>';
+    } else h += '<td></td>';
+    return h + '</tr>';
+  }
+
+  function render(){
+    const st = cur();
+    renderTabs();
+    renderSummary(st);
+    const loaded = st.loadedC && st.loadedP;
+    $("#loading").hidden = loaded;
+    const isEmpty = loaded && st.companies.size === 0 && st.contacts.length === 0;
+    const list = loaded ? rowsData(st) : [];
+    $("#empty").hidden = !isEmpty;
+    $("#nomatch").hidden = !loaded || isEmpty || list.length > 0;
+    $("#frame").hidden = !loaded || list.length === 0;
+    let html = "", prev = null;
+    for (const r of list){
+      const first = st.filter.sort !== "company" || r.c.id !== prev;
+      prev = r.c.id;
+      html += rowHtml(st, r.p, r.c, first);
+    }
+    $("#rows").innerHTML = html;
+    $("#foot").textContent = loaded && list.length ? "Показано рядків: " + list.length + ". Дні рахуються від дати останнього контакту." : "";
+    $("#add-toggle").hidden = !canWrite;
+  }
+
+  /* Puts the active sheet's labels, options and filter values into the shared controls. */
+  function applyVertical(){
+    const st = cur(), v = st.v;
+    $("#lede").textContent = v.lede;
+    $("#th-acq").textContent = v.acqHead;
+    $("#empty-text").textContent = v.empty;
+    $("#f-role").innerHTML = opts(v.roles);
+    $("#role").innerHTML = opts(v.roles, "Усі ролі");
+    $("#f-cluster").innerHTML = v.clusters.map(c => '<option>' + esc(c) + '</option>').join("");
+    $("#f-country").placeholder = v.countryPh;
+    $("#f-seg").placeholder = v.segPh;
+    $("#f-acq-label").textContent = v.acqCount;
+    $("#f-acq-note-label").textContent = v.acqNote;
+    $("#add-form").reset(); $("#new-co").hidden = true; $("#add-panel").hidden = true;
+    $("#q").value = st.filter.q; $("#role").value = st.filter.role; $("#status").value = st.filter.status; $("#sort").value = st.filter.sort;
+    renderClusters(st);
+    render();
+  }
+  function switchTo(key){
+    if (!(key in S) || key === active) return;
+    active = key;
+    try { history.replaceState(null, "", "#" + key); } catch (_) {}
+    applyVertical();
+    const t = $("#tab-" + key); if (t) t.focus();
+  }
+  $("#tabs").addEventListener("click", (ev) => { const b = ev.target.closest("[data-tab]"); if (b) switchTo(b.dataset.tab); });
+  $("#tabs").addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+    const i = VERTICALS.findIndex(v => v.key === active), n = VERTICALS.length;
+    switchTo(VERTICALS[(i + (ev.key === "ArrowRight" ? 1 : n - 1)) % n].key);
+  });
+
+  async function patchContact(id, patch){
+    if (!db) return;
+    try { await db.collection(cur().v.pCol).doc(id).update(patch); }
+    catch (e) { writeError(e); }
+  }
+  function writeError(e){
+    if (e && e.code === "invalid_argument"){ canWrite = false; render(); setNote("Немає прав змінювати дані. Попросіть у власника доступ рівня Contributor.", true); }
+    else if (e && e.code === "quota_exceeded") toast("Сховище заповнене: запис не збережено.");
+    else toast("Не вдалось зберегти. Спробуйте ще раз.");
+  }
+
+  $("#rows").addEventListener("change", (ev) => {
+    const t = ev.target, st = cur();
+    if (t.matches("select.status")){
+      const p = st.contacts.find(x => x.id === t.dataset.id); if (!p) return;
+      const patch = { status: t.value };
+      if (t.value === "contacted" && !p.last_contact) patch.last_contact = todayStr();
+      patchContact(t.dataset.id, patch);
+    } else if (t.matches("input.date")){
+      patchContact(t.dataset.id, { last_contact: t.value || null });
+    }
+  });
+  $("#rows").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-today]"); if (!b) return;
+    const p = cur().contacts.find(x => x.id === b.dataset.today); if (!p) return;
+    const patch = { last_contact: todayStr() };
+    if ((p.status || "new") === "new") patch.status = "contacted";
+    patchContact(p.id, patch);
+  });
+  $("#summary").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-chip]"); if (!b) return;
+    const f = cur().filter;
+    f.status = f.status === b.dataset.chip ? "" : b.dataset.chip;
+    $("#status").value = f.status; render();
+  });
+  $("#q").addEventListener("input", (e) => { cur().filter.q = e.target.value; render(); });
+  $("#cluster").addEventListener("change", (e) => { cur().filter.cluster = e.target.value; render(); });
+  $("#status").innerHTML = '<option value="">Усі статуси</option>' + STATUSES.map(([k, l]) => '<option value="' + k + '">' + esc(l) + '</option>').join("");
+  $("#status").addEventListener("change", (e) => { cur().filter.status = e.target.value; render(); });
+  $("#role").addEventListener("change", (e) => { cur().filter.role = e.target.value; render(); });
+  $("#sort").addEventListener("change", (e) => { cur().filter.sort = e.target.value; render(); });
+
+  function findCompanyId(name){
+    const n = name.trim().toLowerCase();
+    for (const c of cur().companies.values()) if ((c.name || "").trim().toLowerCase() === n) return c.id;
+    return null;
+  }
+  $("#f-co").addEventListener("input", (e) => { $("#new-co").hidden = !e.target.value.trim() || !!findCompanyId(e.target.value); });
+  $("#add-toggle").addEventListener("click", () => { const p = $("#add-panel"); p.hidden = !p.hidden; if (!p.hidden) $("#f-co").focus(); });
+  $("#f-cancel").addEventListener("click", () => { $("#add-form").reset(); $("#new-co").hidden = true; $("#add-panel").hidden = true; });
+  $("#add-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!db){ toast("База недоступна в цьому перегляді."); return; }
+    const st = cur(), v = st.v;
+    const coName = $("#f-co").value.trim(), name = $("#f-name").value.trim();
+    if (!coName || !name) return;
+    const btn = $("#f-submit"); btn.disabled = true;
+    try {
+      let coId = findCompanyId(coName);
+      if (!coId){
+        let base = slug(coName), id = base, i = 2;
+        while (st.companies.has(id)) id = base + "-" + (i++);
+        await db.collection(v.cCol).doc(id).set({
+          name: coName, website: $("#f-site").value.trim(), country: $("#f-country").value.trim().toUpperCase(),
+          cluster: $("#f-cluster").value, segment: $("#f-seg").value.trim(), acq_team_count: Math.max(0, parseInt($("#f-acq").value, 10) || 0),
+          acq_team_note: $("#f-acq-note").value.trim(), checked_at: todayStr()
+        });
+        coId = id;
+      }
+      await db.collection(v.pCol).doc().set({
+        company_id: coId, name, title: $("#f-title").value.trim(), linkedin: $("#f-li").value.trim(), role: $("#f-role").value,
+        status: "new", last_contact: null, added_at: todayStr()
+      });
+      $("#add-form").reset(); $("#new-co").hidden = true; $("#add-panel").hidden = true;
+      toast("Додано: " + name);
+    } catch (e) { writeError(e); }
+    finally { btn.disabled = false; }
+  });
+
+  function csvCell(v){ const s = String(v ?? ""); return /[",\r\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  $("#export").addEventListener("click", async () => {
+    if (!downloads) return;
+    const st = cur(), v = st.v;
+    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Статус","Крок","Наступний крок", v.acqCount, v.acqNote];
+    const lines = [head];
+    for (const { p, c } of rowsData(st)){
+      const d = p ? daysSince(p.last_contact) : null;
+      lines.push([c.name, c.segment || "", c.website, p ? p.name : "", p ? p.title : "", p ? (st.rLabel[p.role] || "") : "", p ? p.linkedin : "", p ? (p.last_contact || "") : "",
+                  d === null ? "" : d, c.country, c.cluster, p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", c.acq_team_count ?? "", c.acq_team_note || ""]);
+    }
+    const csv = "﻿" + lines.map(r => r.map(csvCell).join(",")).join("\r\n");
+    try { await downloads.save({ filename: v.csv + "-" + todayStr() + ".csv", data: csv }); toast("Файл збережено"); }
+    catch (e) { if (e && e.code !== "declined") toast(e && e.code === "rate_limited" ? "Зачекайте кілька секунд і спробуйте ще раз." : "Не вдалось зберегти файл."); }
+  });
+
+
+  async function boot(){
+    applyVertical();
+    const timer = setTimeout(() => { const st = cur(); if (!(st.freshC && st.freshP)) setNote("Список поки не завантажився. Перевірте з'єднання; сторінка продовжує пробувати.", true); }, 10000);
+    const allLoaded = () => { for (const k in S){ S[k].loadedC = S[k].loadedP = true; } };
+    if (!window.claude || typeof window.claude.use !== "function"){
+      clearTimeout(timer); allLoaded(); render();
+      setNote("Дані зберігаються на claude.ai. Відкрийте таблицю там, увійшовши в акаунт.", true); return;
+    }
+    db = await window.claude.use("db");
+    if (!db){
+      clearTimeout(timer); allLoaded(); render();
+      setNote("База недоступна в цьому перегляді. Відкрийте таблицю на claude.ai, увійшовши в акаунт.", true); return;
+    }
+    const user = await window.claude.use("user");
+    if (user){ try { const w = await user.can("data.write"); if (w === false) canWrite = false; } catch (_) {} }
+    downloads = await window.claude.use("downloads");
+    $("#export").hidden = !downloads;
+    const done = () => { const st = cur(); if (st.freshC && st.freshP){ clearTimeout(timer); setNote(""); } };
+    for (const v of VERTICALS){
+      const st = S[v.key];
+      const fail = (e) => { st.loadedC = st.loadedP = true; render(); if (!(e && e.code === "revoked")) setNote("Не вдалось завантажити список «" + v.tab + "». Оновіть сторінку пізніше.", true); };
+      db.collection(v.cCol).onSnapshot((s) => {
+        st.companies = new Map(s.docs.map(d => [d.id, Object.assign({}, d.data(), { id: d.id })]));
+        st.loadedC = true; if (!s.metadata.fromCache) st.freshC = true;
+        if (v.key === active) renderClusters(st);
+        scheduleRender(); done();
+      }, fail);
+      db.collection(v.pCol).onSnapshot((s) => {
+        st.contacts = s.docs.map(d => Object.assign({}, d.data(), { id: d.id }));
+        st.loadedP = true; if (!s.metadata.fromCache) st.freshP = true;
+        scheduleRender(); done();
+      }, fail);
+    }
+  }
+  boot();
+})();
+</script>
