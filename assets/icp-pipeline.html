@@ -104,6 +104,11 @@ select.status:disabled{cursor:default}
 .r-champion{background:var(--r-champion-bg);color:var(--r-champion-fg)}
 .r-budget{background:var(--r-budget-bg);color:var(--r-budget-fg)}
 .frame{box-shadow:0 1px 2px rgba(23,33,29,.06)}
+.co-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:var(--muted);font-size:12px;margin-top:4px}
+.flag{border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.flag.paused{background:var(--s-contacted-bg);color:var(--s-contacted-fg)}
+.flag.rival{background:var(--s-declined-bg);color:var(--s-declined-fg)}
+.p-note{color:var(--muted);font-size:12px;max-width:200px;margin-top:3px;white-space:normal}
 .filter-n{font-weight:600;font-variant-numeric:tabular-nums}
 .filter-n.zero{color:var(--danger)}
 .filter-note{color:var(--muted);font-size:12.5px;min-width:260px;max-width:380px;margin-top:2px}
@@ -299,7 +304,7 @@ select.status:disabled{cursor:default}
     const site = safeUrl(c.website);
     let h = '<tr class="' + (first ? "first" : "") + '">';
     if (first){
-      h += '<td><span class="co-name">' + esc(c.name) + '</span>' + (c.segment ? '<span class="seg">' + esc(c.segment) + '</span>' : '') + '</td>';
+      h += '<td><span class="co-name">' + esc(c.name) + '</span>' + (c.segment ? '<span class="seg">' + esc(c.segment) + '</span>' : '') + companyMeta(c) + '</td>';
       h += '<td>' + (site ? '<a href="' + esc(site) + '" target="_blank" rel="noopener">' + esc(host(site)) + '</a>' : '<span class="muted">—</span>') + '</td>';
     } else h += '<td></td><td></td>';
     if (p){
@@ -323,7 +328,7 @@ select.status:disabled{cursor:default}
       h += '<td><span class="status-wrap s-' + s + '" style="border-radius:999px"><select class="status s-' + s + '" id="s-' + esc(p.id) + '" data-id="' + esc(p.id) + '" aria-label="Статус: ' + esc(p.name) + '"' + dis + '>' +
            STATUSES.map(([k, l]) => '<option value="' + k + '"' + (k === s ? " selected" : "") + '>' + esc(l) + '</option>').join("") + '</select></span></td>';
       const stp = stepText(st, p.step), nd = dateText(p.next_step_date), dd = daysSince(p.next_step_date);
-      h += '<td>' + (stp ? '<span class="step">' + esc(stp) + '</span>' : '<span class="muted">—</span>') + '</td>';
+      h += '<td>' + (stp ? '<span class="step">' + esc(stp) + '</span>' : '<span class="muted">—</span>') + (p.note ? '<div class="p-note">' + esc(p.note) + '</div>' : '') + '</td>';
       h += '<td>' + (nd ? '<span class="next' + (dd !== null && dd >= 0 ? " due" : "") + '">' + esc(nd) + '</span>' : '<span class="muted">—</span>') + '</td>';
     } else h += '<td></td><td></td><td></td>';
     if (first){
@@ -332,6 +337,16 @@ select.status:disabled{cursor:default}
            (c.filter_note ? '<div class="filter-note">' + esc(c.filter_note) + '</div>' : (st.v.noCount ? '<span class="muted">—</span>' : "")) + '</td>';
     } else h += '<td></td>';
     return h + '</tr>';
+  }
+
+  /* Priority, pause and competitor marks: they decide who gets invited, so people must see them. */
+  function companyMeta(c){
+    const has = (x) => x !== null && x !== undefined && x !== "";
+    const rank = [has(c.tier) ? "Tier " + c.tier : "", has(c.fit_score) ? "fit " + c.fit_score : ""].filter(Boolean).join(" · ");
+    const h = (rank ? '<span>' + esc(rank) + '</span>' : '') +
+      (c.paused_at ? '<span class="flag paused">на паузі з ' + esc(dateText(c.paused_at) || c.paused_at) + '</span>' : '') +
+      (c.uses_competitor === true ? '<span class="flag rival">конкурент</span>' : '');
+    return h ? '<div class="co-meta">' + h + '</div>' : '';
   }
 
   function render(){
@@ -473,12 +488,12 @@ select.status:disabled{cursor:default}
   $("#export").addEventListener("click", async () => {
     if (!downloads) return;
     const st = cur(), v = st.v;
-    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Статус","Крок","Наступний крок", v.filterCount, v.filterNote];
+    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Статус","Крок","Наступний крок","Примітка","Tier","Fit score","На паузі з","Користується конкурентом", v.filterCount, v.filterNote];
     const lines = [head];
     for (const { p, c } of rowsData(st)){
       const d = p ? daysSince(p.last_contact) : null;
       lines.push([c.name, c.segment || "", c.website, p ? p.name : "", p ? p.title : "", p ? (st.rLabel[p.role] || "") : "", p ? p.linkedin : "", p ? (p.last_contact || "") : "",
-                  d === null ? "" : d, c.country, c.cluster, p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", c.filter_count ?? "", c.filter_note || ""]);
+                  d === null ? "" : d, c.country, c.cluster, p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", p ? (p.note || "") : "", c.tier ?? "", c.fit_score ?? "", c.paused_at || "", c.uses_competitor === true ? "так" : "", c.filter_count ?? "", c.filter_note || ""]);
     }
     const csv = "﻿" + lines.map(r => r.map(csvCell).join(",")).join("\r\n");
     try { await downloads.save({ filename: v.csv + "-" + todayStr() + ".csv", data: csv }); toast("Файл збережено"); }
@@ -487,6 +502,7 @@ select.status:disabled{cursor:default}
 
 
   async function boot(){
+    $("#page-title").textContent = "ICP Pipeline — " + VERTICALS[0].tab;
     applyVertical();
     const timer = setTimeout(() => { const st = cur(); if (!(st.freshC && st.freshP)) setNote("Список поки не завантажився. Перевірте з'єднання; сторінка продовжує пробувати.", true); }, 10000);
     const allLoaded = () => { for (const k in S){ S[k].loadedC = S[k].loadedP = true; } };

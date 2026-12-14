@@ -27,7 +27,7 @@ description: Покроково налаштовує LinkedIn-аутріч пі�
    - **LinkedIn Sales Navigator** на акаунті людини. Через нього шукаємо компанії й людей. Без Sales Navigator скіл не запускаємо.
 
    Як перевірити: одним викликом ToolSearch завантаж `mcp__claude-in-chrome__tabs_context_mcp`, `mcp__scheduled-tasks__list_scheduled_tasks`, `mcp__claude-artifacts__list_artifacts`, `mcp__claude-artifacts__publish_files`, `mcp__claude-artifacts__declare_capabilities` і виклич перші три. Інструмент не знайшовся або дав помилку — цього немає. Скажи, що встановити, і зупинись.
-3. **Попроси залогінитись у LinkedIn** у Chrome. Перевір, що Sales Navigator відкривається: `https://www.linkedin.com/sales/home`. Якщо ні — скажи, що його треба оформити, і зупинись. Пароль людина вводить сама, ти його ніколи не вводиш.
+3. **Попроси залогінитись у LinkedIn** у Chrome. Перевір, що Sales Navigator відкривається: `https://www.linkedin.com/sales/home`. Якщо бачиш пропозицію пробного періоду чи оплати («Start free trial»), **нічого не натискай**: скажи людині, що Sales Navigator треба оформити самій, і зупинись. Пароль людина вводить сама, ти його ніколи не вводиш.
 4. **Домовтесь про робочу папку** (наприклад, `~/Outreach/<назва-продукту>/`) і створи в ній дві підпапки: `strategy/` (рішення: ICP, виключення) і `tools/` (робочі файли, які читають задачі: правила, тексти, черга, логи).
 
 ## Етапи
