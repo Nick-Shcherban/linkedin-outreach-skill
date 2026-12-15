@@ -4,7 +4,7 @@
 
 Задачі працюють тільки тоді, коли комп'ютер не спить і застосунок Claude відкритий. Якщо комп'ютер спав, задача стартує, щойно він прокинеться. Запуск може зсунутись до ~15 хвилин. Якщо інструмент не дає увімкнути задачу, попроси людину увімкнути її перемикачем на сторінці задачі.
 
-Перед створенням спитай, чи є вже інші LinkedIn-кампанії на цьому акаунті: дві кампанії не повинні запускатись одночасно, і разом вони не мають перевищувати ліміт.
+Перевір рішення з етапу 1 (питання 13) про інші LinkedIn-кампанії на цьому акаунті: дві кампанії не повинні запускатись одночасно, і разом вони не мають перевищувати ліміт.
 
 Нижче — повні тексти промптів. Заміни лише `<…>`: продукт, ім'я, шлях, slug, квоти, мову. Решту не переписуй.
 
@@ -31,7 +31,7 @@
    select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__find,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__javascript_tool,mcp__claude-artifacts__db_query,mcp__claude-artifacts__db_get,mcp__claude-artifacts__db_list,mcp__claude-artifacts__db_write
 4. Таблиця: артефакт зі slug <slug>, колекції <companies> і <contacts>. Інших колекцій не чіпай.
    companies: name, country, cluster, segment, filter_count, tier, uses_competitor, paused_at, batch.
-   contacts: company_id, name, title, linkedin, role (user/champion/budget), status (new/reconnect/contacted/replied/call/pilot/declined), step (рядок "1"–"4"/"відкликано"/"відкликано двічі"/"пропущено"), last_contact, next_step_date, withdrawn_at, note. Дати — YYYY-MM-DD.
+   contacts: company_id, name, title, linkedin, location (країна місця роботи, напр. NL), role (user/champion/budget), status (new/reconnect/contacted/replied/call/pilot/declined), step (рядок "1"–"4"/"відкликано"/"відкликано двічі"/"пропущено"), last_contact, next_step_date, withdrawn_at, note. Дати — YYYY-MM-DD.
    Запис у db: тільки з ifVersion, який щойно прочитав; ≤50 операцій за виклик; пауза 2 с між викликами; нових полів не додавай.
 5. Якщо сьогодні субота чи неділя, запиши в лог «вихідний, запуск пропущено» і заверши.
 6. Якщо понеділок — спершу крок D з правил.
@@ -39,8 +39,8 @@
 
 ## 1. Перевірка (розділ A правил)
 Візьми з db усіх зі status contacted і reconnect.
-1. Відповіді: відкрий https://www.linkedin.com/messaging/ і переглянь розмови, оновлені з минулого запуску. Кожну розмову звір з таблицею за посиланням на профіль (відкрий профіль співрозмовника, порівняй з полем linkedin), не за іменем. Якщо людина з таблиці відповіла: status replied (явна відмова — declined), next_step_date порожня, у її компанії paused_at = сьогодні. У лог — короткий зміст і чернетка відповіді (до 600 символів, мета — дзвінок). Сам людям НЕ відповідай.
-2. Прийняття: відкрий https://www.linkedin.com/mynetwork/invitation-manager/sent/ і збери список висячих запрошень (посилання на профілі). Для кожного з step "1", кого там немає: відкрий профіль; якщо біля імені «1st» — прийняв, next_step_date = завтра. Якщо «1st» і status reconnect — status contacted, step "1", next_step_date = завтра.
+1. Відповіді: відкрий https://www.linkedin.com/messaging/ і переглянь розмови, оновлені з минулого запуску. Кожну розмову звір з таблицею за посиланням на профіль (відкрий профіль співрозмовника, порівняй з полем linkedin після decodeURIComponent), не за іменем. Якщо людина з таблиці відповіла: status replied (явна відмова — declined), next_step_date порожня, у її компанії paused_at = сьогодні. У лог — короткий зміст і чернетка відповіді (до 600 символів, мета — дзвінок). Сам людям НЕ відповідай.
+2. Прийняття: відкрий https://www.linkedin.com/mynetwork/invitation-manager/sent/ і збери список висячих запрошень (посилання на профілі). Сторінка вантажить по 10 під час прокрутки: прокручуй до кінця (пауза 2 с), доки зібраних посилань не стане стільки, скільки в «People (N)» нагорі. Не довантажилось — нікого не вважай прийнятим, у лог ⚠️. Посилання звіряй після decodeURIComponent, без параметрів після «?» і кінцевої «/». Для кожного з step "1", кого там немає: відкрий профіль; якщо біля імені «1st» — прийняв, next_step_date = завтра. Якщо «1st» і status reconnect — status contacted, step "1", next_step_date = завтра.
 3. Наступні кроки: для всіх contacted, у кого next_step_date ≤ сьогодні і немає відповіді, відкрий профіль → Message → встав текст наступного кроку з outreach-texts.md для ролі людини (мова — за правилами) → Send. Онови: step +1, last_contact = сьогодні, next_step_date = +1 день після кроку 2, +3 дні після кроку 3, порожня після кроку 4. Пауза 20–60 с між повідомленнями.
 Запрошень у цьому розділі не відкликай: це робить пʼятнична задача.
 
@@ -93,7 +93,7 @@
 4. Таблиця: slug <slug>, колекції <companies> і <contacts>. Поля — як у файлі правил. Запис: ifVersion, ≤50 операцій, пауза 2 с.
 
 ## 1. Відкликання
-На https://www.linkedin.com/mynetwork/invitation-manager/sent/ відклич висячі запрошення, старші за 3 тижні («3 weeks ago» і давніші), найстаріші першими, до 100 за запуск, пауза 5–15 с. Людей з таблиці (звір за посиланням на профіль): status reconnect, step "відкликано", withdrawn_at = сьогодні, next_step_date = сьогодні + 21 день. Якщо withdrawn_at уже було — status declined, step "відкликано двічі".
+На https://www.linkedin.com/mynetwork/invitation-manager/sent/ спершу прокрути список до кінця (він вантажить по 10; зібраних посилань має стати стільки, скільки в «People (N)»), потім відклич висячі запрошення, старші за 3 тижні («3 weeks ago» і давніші), найстаріші (внизу) першими, до 100 за запуск, пауза 5–15 с. Людей з таблиці (звір за посиланням на профіль після decodeURIComponent): status reconnect, step "відкликано", withdrawn_at = сьогодні, next_step_date = сьогодні + 21 день. Якщо withdrawn_at уже було — status declined, step "відкликано двічі".
 
 ## 2. Цифри
 - Частка прийнятих запрошень за когортами (тиждень відправки — з розділів outreach-queue.md): відправлено, прийнято, відкликано, ще висить. Головна цифра — для запрошень, старших за 7 днів.

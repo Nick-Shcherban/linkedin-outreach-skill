@@ -322,7 +322,8 @@ select.status:disabled{cursor:default}
     } else {
       h += '<td colspan="5"><span class="muted">Людей ще не додали</span></td>';
     }
-    if (first) h += '<td>' + esc(countryCluster(c)) + '</td>'; else h += '<td></td>';
+    { const pl = p && p.location && p.location !== c.country ? '<div class="muted">людина: ' + esc(p.location) + '</div>' : "";
+      h += '<td>' + (first ? esc(countryCluster(c)) : "") + pl + '</td>'; }
     if (p){
       const s = p.status in S_LABEL ? p.status : "new";
       h += '<td><span class="status-wrap s-' + s + '" style="border-radius:999px"><select class="status s-' + s + '" id="s-' + esc(p.id) + '" data-id="' + esc(p.id) + '" aria-label="Статус: ' + esc(p.name) + '"' + dis + '>' +
@@ -488,12 +489,12 @@ select.status:disabled{cursor:default}
   $("#export").addEventListener("click", async () => {
     if (!downloads) return;
     const st = cur(), v = st.v;
-    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Статус","Крок","Наступний крок","Примітка","Tier","Fit score","На паузі з","Користується конкурентом", v.filterCount, v.filterNote];
+    const head = ["Компанія","Сегмент","Сайт","Ім'я та прізвище","Тайтл","Роль","LinkedIn","Дата останнього контакту","Днів від контакту","Країна","Кластер","Країна людини","Статус","Крок","Наступний крок","Примітка","Tier","Fit score","На паузі з","Користується конкурентом", v.filterCount, v.filterNote];
     const lines = [head];
     for (const { p, c } of rowsData(st)){
       const d = p ? daysSince(p.last_contact) : null;
       lines.push([c.name, c.segment || "", c.website, p ? p.name : "", p ? p.title : "", p ? (st.rLabel[p.role] || "") : "", p ? p.linkedin : "", p ? (p.last_contact || "") : "",
-                  d === null ? "" : d, c.country, c.cluster, p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", p ? (p.note || "") : "", c.tier ?? "", c.fit_score ?? "", c.paused_at || "", c.uses_competitor === true ? "так" : "", c.filter_count ?? "", c.filter_note || ""]);
+                  d === null ? "" : d, c.country, c.cluster, p ? (p.location || "") : "", p ? S_LABEL[p.status] || S_LABEL.new : "", p ? stepText(st, p.step) : "", p ? (p.next_step_date || "") : "", p ? (p.note || "") : "", c.tier ?? "", c.fit_score ?? "", c.paused_at || "", c.uses_competitor === true ? "так" : "", c.filter_count ?? "", c.filter_note || ""]);
     }
     const csv = "﻿" + lines.map(r => r.map(csvCell).join(",")).join("\r\n");
     try { await downloads.save({ filename: v.csv + "-" + todayStr() + ".csv", data: csv }); toast("Файл збережено"); }

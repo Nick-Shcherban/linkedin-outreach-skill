@@ -44,6 +44,7 @@
 
 **`contacts/{company-slug}__{person-slug}`**:
 - `company_id`, `name`, `title`, `linkedin` (посилання на профіль, головний ключ для звірки з LinkedIn);
+- `location` — код країни, де людина працює (`NL`, `BE`). За ним обирається мова кроків 3–4. У таблиці видно, якщо відрізняється від країни компанії;
 - `role`: `user` / `champion` / `budget`;
 - `status`: `new` / `reconnect` / `contacted` / `replied` / `call` / `pilot` / `declined`. У таблиці `contacted` підписано «Написали»;
 - `step` — завжди рядок: `"1"`…`"4"`, `"відкликано"`, `"відкликано двічі"`, `"пропущено"`;
