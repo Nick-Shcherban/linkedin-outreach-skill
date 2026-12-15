@@ -28,6 +28,14 @@
 
 ## Як встановити
 
+**Найпростіше:** відкрийте Claude Code Desktop і вставте в чат:
+
+> Встанови скіл з https://github.com/Nick-Shcherban/linkedin-outreach-skill: склонуй його в ~/.claude/skills/linkedin-outreach (так, щоб SKILL.md лежав прямо в цій папці), перевір, що файл на місці, і скажи, що далі.
+
+Claude попросить дозволу виконати команду: дозвольте. Потім перезапустіть застосунок.
+
+**Вручну:**
+
 1. Завантажте цей репозиторій (Code → Download ZIP) і розпакуйте. Папка називатиметься `linkedin-outreach-skill-main`.
 2. Перейменуйте її на `linkedin-outreach` і покладіть у `~/.claude/skills/`, щоб вийшло `~/.claude/skills/linkedin-outreach/SKILL.md` (без зайвої вкладеної папки між ними).
 
@@ -38,6 +46,16 @@
    ```
 
 3. Перезапустіть Claude Code Desktop.
+
+## Для Claude: як встановити
+
+Якщо тебе попросили встановити цей скіл:
+1. Перевір, чи є папка `~/.claude/skills/linkedin-outreach`. Якщо є, спитай, чи оновити її (`git -C ~/.claude/skills/linkedin-outreach pull`), і нічого не видаляй.
+2. Якщо немає, виконай `git clone https://github.com/Nick-Shcherban/linkedin-outreach-skill.git ~/.claude/skills/linkedin-outreach`. Якщо git не встановлений, macOS запропонує встановити Command Line Tools: скажи людині погодитись і зачекати, потім повтори. Без git завантаж ZIP (`https://github.com/Nick-Shcherban/linkedin-outreach-skill/archive/refs/heads/main.zip`), розпакуй і перенеси вміст папки `linkedin-outreach-skill-main` у `~/.claude/skills/linkedin-outreach`.
+3. Перевір, що існує `~/.claude/skills/linkedin-outreach/SKILL.md` (без вкладеної папки між ними).
+4. Скажи людині: перезапустіть Claude Code Desktop, відкрийте новий чат і напишіть «Налаштуй мені LinkedIn-аутріч». Перед стартом потрібні Claude in Chrome і LinkedIn з Sales Navigator (див. «Що потрібно»).
+
+Сам скіл одразу не запускай: людина почне його в новому чаті.
 
 ## Як почати
 
